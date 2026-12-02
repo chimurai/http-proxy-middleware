@@ -401,8 +401,7 @@ describe('http-proxy-middleware TypeScript Types', () => {
       const app = express();
       app.use(
         '/',
-        // FIXME: contextual types should work with express path middleware (without providing explicit types)
-        middleware<express.Request, express.Response>({
+        middleware({
           router: (req, res) => {
             expectTypeOf(req).toEqualTypeOf<express.Request>();
             expectTypeOf(res).toEqualTypeOf<express.Response | undefined>();
@@ -489,7 +488,36 @@ describe('http-proxy-middleware TypeScript Types', () => {
         }),
       );
 
+      app.use(
+        '/users/:userId',
+        middleware({
+          router: (req) => {
+            expectTypeOf(req).toEqualTypeOf<express.Request<{ userId: string }>>();
+            // @ts-expect-error unknown route parameter
+            req.params.unknown;
+            return req.params.userId;
+          },
+        }),
+      );
+
       expect(app).toBeDefined();
+    });
+
+    it('should infer contextual types for Express routers and route methods', () => {
+      const router = express.Router();
+
+      router.use(
+        '/users/:userId',
+        middleware({
+          target: 'http://example.org',
+          pathFilter: (_pathname, req) => {
+            expectTypeOf(req.params.userId).toEqualTypeOf<string>();
+            // @ts-expect-error unknown route parameter
+            req.params.unknown;
+            return true;
+          },
+        }),
+      );
     });
 
     it('should work with explicit generic custom req & res types', () => {
