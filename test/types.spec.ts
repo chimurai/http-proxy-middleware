@@ -3,6 +3,7 @@ import * as http from 'node:http';
 import type * as net from 'node:net';
 
 import express from 'express';
+import type { RouteParameters } from 'express-serve-static-core';
 import type { ProxyServerEventMap, ProxyServerOptions, ProxyTarget, ProxyServer } from 'httpxy';
 import { beforeEach, describe, expect, expectTypeOf, it } from 'vitest';
 
@@ -401,21 +402,20 @@ describe('http-proxy-middleware TypeScript Types', () => {
       const app = express();
       app.use(
         '/',
-        // FIXME: contextual types should work with express path middleware (without providing explicit types)
-        middleware<express.Request, express.Response>({
+        middleware({
           router: (req, res) => {
-            expectTypeOf(req).toEqualTypeOf<express.Request>();
+            expectTypeOf(req).toEqualTypeOf<express.Request<RouteParameters<'/'>>>();
             expectTypeOf(res).toEqualTypeOf<express.Response | undefined>();
             return req.params;
           },
           pathFilter: (pathname, req) => {
-            expectTypeOf(req).toEqualTypeOf<express.Request>();
+            expectTypeOf(req).toEqualTypeOf<express.Request<RouteParameters<'/'>>>();
             return !!req.params;
           },
           on: {
             error(error, req, res, target) {
               expectTypeOf(error).toEqualTypeOf<Error>();
-              expectTypeOf(req).toEqualTypeOf<express.Request>();
+              expectTypeOf(req).toEqualTypeOf<express.Request<RouteParameters<'/'>>>();
               expectTypeOf(res).toEqualTypeOf<express.Response | net.Socket>();
               expectTypeOf(target).toEqualTypeOf<ProxyTarget | undefined>();
               req.params;
@@ -427,7 +427,7 @@ describe('http-proxy-middleware TypeScript Types', () => {
             },
             proxyReq(proxyReq, req, res, options) {
               expectTypeOf(proxyReq).toEqualTypeOf<http.ClientRequest>();
-              expectTypeOf(req).toEqualTypeOf<express.Request>();
+              expectTypeOf(req).toEqualTypeOf<express.Request<RouteParameters<'/'>>>();
               expectTypeOf(res).toEqualTypeOf<express.Response>();
               expectTypeOf(options).toEqualTypeOf<ProxyServerOptions>();
               req.params;
@@ -435,14 +435,14 @@ describe('http-proxy-middleware TypeScript Types', () => {
             },
             proxyReqWs(proxyReq, req, socket, options, head) {
               expectTypeOf(proxyReq).toEqualTypeOf<http.ClientRequest>();
-              expectTypeOf(req).toEqualTypeOf<express.Request>();
+              expectTypeOf(req).toEqualTypeOf<express.Request<RouteParameters<'/'>>>();
               expectTypeOf(socket).toEqualTypeOf<net.Socket>();
               expectTypeOf(options).toEqualTypeOf<ProxyServerOptions>();
               req.params;
               head.byteLength;
             },
             proxyRes(proxyRes, req, res) {
-              expectTypeOf(req).toEqualTypeOf<express.Request>();
+              expectTypeOf(req).toEqualTypeOf<express.Request<RouteParameters<'/'>>>();
               expectTypeOf(res).toEqualTypeOf<express.Response>();
               req.params;
 
@@ -462,14 +462,14 @@ describe('http-proxy-middleware TypeScript Types', () => {
               proxyHead.byteLength;
             },
             start(req, res, target) {
-              expectTypeOf(req).toEqualTypeOf<express.Request>();
+              expectTypeOf(req).toEqualTypeOf<express.Request<RouteParameters<'/'>>>();
               expectTypeOf(res).toEqualTypeOf<express.Response>();
               expectTypeOf(target).toEqualTypeOf<ProxyTarget>();
               req.params;
               res.status(200).send('OK');
             },
             end(req, res, proxyRes) {
-              expectTypeOf(req).toEqualTypeOf<express.Request>();
+              expectTypeOf(req).toEqualTypeOf<express.Request<RouteParameters<'/'>>>();
               expectTypeOf(res).toEqualTypeOf<express.Response>();
               req.params;
               res.status(200).send('OK');
@@ -479,7 +479,7 @@ describe('http-proxy-middleware TypeScript Types', () => {
             },
             econnreset(error, req, res, target) {
               expectTypeOf(error).toEqualTypeOf<Error>();
-              expectTypeOf(req).toEqualTypeOf<express.Request>();
+              expectTypeOf(req).toEqualTypeOf<express.Request<RouteParameters<'/'>>>();
               expectTypeOf(res).toEqualTypeOf<express.Response>();
               expectTypeOf(target).toEqualTypeOf<ProxyTarget>();
               req.params;
@@ -489,7 +489,36 @@ describe('http-proxy-middleware TypeScript Types', () => {
         }),
       );
 
+      app.use(
+        '/users/:userId',
+        middleware({
+          router: (req) => {
+            expectTypeOf(req).toEqualTypeOf<express.Request<{ userId: string }>>();
+            // @ts-expect-error unknown route parameter
+            req.params.unknown;
+            return req.params.userId;
+          },
+        }),
+      );
+
       expect(app).toBeDefined();
+    });
+
+    it('should infer contextual types for Express routers and route methods', () => {
+      const router = express.Router();
+
+      router.use(
+        '/users/:userId',
+        middleware({
+          target: 'http://example.org',
+          pathFilter: (_pathname, req) => {
+            expectTypeOf(req.params.userId).toEqualTypeOf<string>();
+            // @ts-expect-error unknown route parameter
+            req.params.unknown;
+            return true;
+          },
+        }),
+      );
     });
 
     it('should work with explicit generic custom req & res types', () => {
