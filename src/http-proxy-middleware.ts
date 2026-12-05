@@ -15,6 +15,8 @@ import type { Filter, Logger, NextFunction, Options, RequestHandler } from './ty
 import { getFunctionName } from './utils/function.js';
 import { normalizeIPv6LiteralTargets } from './utils/ipv6.js';
 
+const handledUpgradeSockets = new WeakSet<net.Socket>();
+
 export class HttpProxyMiddleware<
   TReq extends http.IncomingMessage = http.IncomingMessage,
   TRes extends http.ServerResponse = http.ServerResponse,
@@ -139,6 +141,10 @@ export class HttpProxyMiddleware<
   };
 
   private handleUpgrade = async (req: TReq, socket: net.Socket, head: Buffer) => {
+    if (handledUpgradeSockets.has(socket)) {
+      return;
+    }
+
     // Guard every upgrade socket, including unmatched ones left for another middleware.
     // The guard is removed when the socket closes.
     const releaseSocketGuard = this.guardUpgradeSocket(req, socket);
@@ -147,6 +153,10 @@ export class HttpProxyMiddleware<
     if (!this.shouldProxy(this.proxyOptions.pathFilter, req)) {
       return;
     }
+
+    // Claim the socket synchronously before any async work so later upgrade
+    // listeners on the same server cannot race and proxy the socket twice.
+    handledUpgradeSockets.add(socket);
 
     try {
       // No HTTP response object exists during WebSocket upgrades, so pass undefined.
