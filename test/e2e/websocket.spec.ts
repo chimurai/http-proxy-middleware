@@ -357,6 +357,104 @@ describe('E2E WebSocket proxy', () => {
 
       socket.destroy();
     });
+
+    it('should prevent later upgrade listeners from racing on a matched socket', async () => {
+      let resolveRouter: (target: string) => void = () => {};
+      const routerReady = new Promise<string>((resolve) => {
+        resolveRouter = resolve;
+      });
+      const unmatchedProxyReqWs = vi.fn();
+      const matchedProxyReqWs = vi.fn();
+      const catchAllProxyReqWs = vi.fn();
+
+      const proxyA = createProxyMiddleware({
+        target: mockWsTargetServer.url,
+        pathFilter: '/a',
+        ws: true,
+        on: { proxyReqWs: unmatchedProxyReqWs },
+      });
+      const proxyB = createProxyMiddleware({
+        target: mockWsTargetServer.url,
+        pathFilter: '/b',
+        pathRewrite: { '^/b': '' },
+        ws: true,
+        router: () => routerReady,
+        on: { proxyReqWs: matchedProxyReqWs },
+      });
+      const proxyRoot = createProxyMiddleware({
+        target: mockWsTargetServer.url,
+        pathFilter: '/',
+        ws: true,
+        on: { proxyReqWs: catchAllProxyReqWs },
+      });
+
+      const server = http.createServer();
+      const req = createMockRequest({
+        url: '/b/chat',
+        method: 'GET',
+        headers: { upgrade: 'websocket' },
+        socket: { server } as unknown as Socket,
+      });
+      const socket = new Socket();
+
+      server.on('upgrade', proxyA.upgrade);
+      server.on('upgrade', proxyB.upgrade);
+      server.on('upgrade', proxyRoot.upgrade);
+
+      server.emit('upgrade', req, socket, Buffer.alloc(0));
+
+      resolveRouter(mockWsTargetServer.url);
+      await routerReady;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+
+      expect(unmatchedProxyReqWs).not.toHaveBeenCalled();
+      expect(matchedProxyReqWs).toHaveBeenCalledTimes(1);
+      expect(catchAllProxyReqWs).not.toHaveBeenCalled();
+      expect(req.url).toBe('/chat');
+
+      socket.destroy();
+    });
+
+    it('should only proxy once across multiple E2E ws middlewares when paths overlap', async () => {
+      const targetB = getLocal();
+      const fallbackTarget = getLocal();
+      await Promise.all([targetB.start(), fallbackTarget.start()]);
+      const wsEndpointB = await targetB.forAnyWebSocket().thenEcho();
+      const fallbackEndpoint = await fallbackTarget.forAnyWebSocket().thenEcho();
+
+      const proxyB = createProxyMiddleware({
+        target: targetB.url,
+        pathFilter: '/b',
+        pathRewrite: { '^/b': '' },
+        ws: true,
+        router: async () => targetB.url,
+      });
+      const proxyRoot = createProxyMiddleware({
+        target: fallbackTarget.url,
+        pathFilter: '/',
+        ws: true,
+      });
+
+      proxyServer = createApp(proxyB, proxyRoot).listen(SERVER_PORT);
+
+      try {
+        // Trigger regular HTTP requests so both middlewares attach server upgrade handlers.
+        await new Promise((resolve) => http.get(`http://localhost:${SERVER_PORT}/b/ping`, resolve));
+        await new Promise((resolve) => http.get(`http://localhost:${SERVER_PORT}/`, resolve));
+
+        await connectWebSocket(`ws://localhost:${SERVER_PORT}/b/socket`);
+        const messageReceived = receiveMessage();
+        ws.send('only-proxy-b');
+        await expect(messageReceived).resolves.toBe('only-proxy-b');
+
+        const seenB = await wsEndpointB.getSeenRequests();
+        expect(seenB).toHaveLength(1);
+        expect(new URL(seenB[0].url).pathname).toBe('/socket');
+        expect(await fallbackEndpoint.getSeenRequests()).toHaveLength(0);
+      } finally {
+        await Promise.all([targetB.stop(), fallbackTarget.stop()]);
+      }
+    });
   });
 
   describe('option.ws across multiple servers', () => {
