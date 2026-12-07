@@ -21,13 +21,15 @@
   resolved "https://registry.yarnpkg.com/@fastify/error/-/error-4.2.1.tgz#6ec02a481559abc5ac8fd478f8a1f9391ee8188e"
   integrity sha512-MYBumuIwP+5MIpXSyKm6/o1Eigcoij186lWUssX3LH5U8KWqU0ktZhzC4CErIX9EJeQeRGI+zJZQWakBlFbUcg==
 
-"@fastify/express@4.0.9":
-  version "4.0.9"
-  resolved "https://registry.yarnpkg.com/@fastify/express/-/express-4.0.9.tgz#79f3447dda062659bf512f3d30637961dc0c6c88"
-  integrity sha512-88KOu9P838CohZWZ9ayCBfsd8lzPb+YxBRE9TDKZ1rkwIa8gf6mHnIU4GJ08crAaezQf8E5YBPE8RyeIqjlkOA==
+"@fastify/express@4.0.14":
+  version "4.0.14"
+  resolved "https://registry.yarnpkg.com/@fastify/express/-/express-4.0.14.tgz#3f182df096f3bb5c7c86f05bcc4908d0c8a55cc2"
+  integrity sha512-Qke1fXX9+ertEm6EGN1w+PYgBwvMbs8VWCGsIAIXtobgcEUEhLGj44xbJ2rX9lrxfaU4Mud87fmWfCqLUlOqjA==
   dependencies:
     express "^5.2.1"
     fastify-plugin "^6.0.0"
+    parseurl "^1.3.3"
+    path-to-regexp "^8.4.2"
 
 "@fastify/fast-json-stringify-compiler@^5.0.0":
   version "5.1.1"
@@ -656,10 +658,10 @@ fastify-plugin@^6.0.0:
   resolved "https://registry.yarnpkg.com/fastify-plugin/-/fastify-plugin-6.0.0.tgz#7cd659c6aad5f3bf07b4c59205412351a47d39c8"
   integrity sha512-fZOty7z3O7vOliF6d8bHE3wiEh1KcNnKEQensSgTk9C1DvN6nRLS++XVd86v33Hw/8u9Un8A1zDrQ8ujcQDHEg==
 
-fastify@5.12.7:
-  version "5.12.7"
-  resolved "https://registry.yarnpkg.com/fastify/-/fastify-5.12.7.tgz#e8f9859b1ae908ba38bbdb0572d358788c4a4b46"
-  integrity sha512-v4pEPsTRPuqlDIYiQFB+BHjVN4SdHX9u0ABk0ZDUKbbdY1vsNryUd1j4Z+jQEZajvYIVk047Kimva9/AJ79GYw==
+fastify@5.12.8:
+  version "5.12.8"
+  resolved "https://registry.yarnpkg.com/fastify/-/fastify-5.12.8.tgz#1465a8219391618e5201696042c6de0105070a49"
+  integrity sha512-moP8exb2sCHLUbJkwp+I6C0padhy4D8lp0SdmzY7HhSdZuqm7O/u3o2aq7u8okaQ//33QDzj3G/u+FsSdB8Qzw==
   dependencies:
     "@fastify/ajv-compiler" "^4.0.5"
     "@fastify/error" "^4.0.0"
@@ -668,7 +670,7 @@ fastify@5.12.7:
     abstract-logging "^2.0.1"
     avvio "^9.0.0"
     fast-json-stringify "^7.0.0"
-    find-my-way "^9.6.0"
+    find-my-way "^9.10.0"
     light-my-request "^6.0.0"
     pino "^9.14.0 || ^10.1.0"
     process-warning "^5.1.0"
@@ -729,10 +731,10 @@ finalhandler@^2.1.0:
     parseurl "^1.3.3"
     statuses "^2.0.1"
 
-find-my-way@^9.6.0:
-  version "9.7.0"
-  resolved "https://registry.yarnpkg.com/find-my-way/-/find-my-way-9.7.0.tgz#e33ea02bcaf4199a24eea3faa9926985dee4de58"
-  integrity sha512-f2JHn75x2JlwUwLenZypgczR7YWMb/uO9BvUXtus+JMgkbIkLADd38cI4EiV+OQqrGo1Zlq6V8wnqMJ8e62wUQ==
+find-my-way@^9.10.0:
+  version "9.10.2"
+  resolved "https://registry.yarnpkg.com/find-my-way/-/find-my-way-9.10.2.tgz#688a137e54077c6a202698dd7a9b33d36d3549da"
+  integrity sha512-gbLMuTm2FV5QiRh/eM0uhL4nyOvbSqqa2K3mASAtkIqxvY8ZmoLOCLMd2syLWT/SyhrvOR7GPxOKj/kcV6o8bg==
   dependencies:
     fast-deep-equal "^3.1.3"
     fast-querystring "^1.0.0"
@@ -1148,7 +1150,7 @@ parseurl@^1.3.3, parseurl@~1.3.2, parseurl@~1.3.3:
   resolved "https://registry.yarnpkg.com/parseurl/-/parseurl-1.3.3.tgz#9da19e7bee8d12dff0513ed5b76957793bc2e8d4"
   integrity sha512-CiyeOxFT/JZyN5m0z9PfXw4SCBJ6Sygz1Dpl0wqjlhDEGGBP1GnsUVEL0p63hoG1fcj3fHynXi9NYO4nWOL+qQ==
 
-path-to-regexp@^8.0.0:
+path-to-regexp@^8.0.0, path-to-regexp@^8.4.2:
   version "8.4.2"
   resolved "https://registry.yarnpkg.com/path-to-regexp/-/path-to-regexp-8.4.2.tgz#795c420c4f7ca45c5b887366f622ee0c9852cccd"
   integrity sha512-qRcuIdP69NPm4qbACK+aDogI5CBDMi1jKe0ry5rSQJz8JVLsC7jV8XpiJjGRLLol3N+R5ihGYcrPLTno6pAdBA==
