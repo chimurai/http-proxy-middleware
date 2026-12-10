@@ -914,9 +914,9 @@
   integrity sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==
 
 "@types/express-serve-static-core@^5.0.0":
-  version "5.0.6"
-  resolved "https://registry.yarnpkg.com/@types/express-serve-static-core/-/express-serve-static-core-5.0.6.tgz#41fec4ea20e9c7b22f024ab88a95c6bb288f51b8"
-  integrity sha512-3xhRnjJPkULekpSzgtoNYYcTWgEZkp4myc+Saevii5JPnHNvHMRlBSHDbs7Bh1iPPoVTERHEZXyhyLbMEsExsA==
+  version "5.1.4"
+  resolved "https://registry.yarnpkg.com/@types/express-serve-static-core/-/express-serve-static-core-5.1.4.tgz#390b02bf11470b9e7318c7911a0259ea08d0d88e"
+  integrity sha512-T/lMumr9/Yx2lI/3BC+YlMB3MZe8wo61wqsANks61vsrvscX+knG8CFp1XLWEHOqGVyPEBCsMqu81u/sO2iJZA==
   dependencies:
     "@types/node" "*"
     "@types/qs" "*"
