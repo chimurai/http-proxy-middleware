@@ -4,13 +4,13 @@
 
 Last 2 major versions are supported.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 4.x     | :white_check_mark: |
-| 3.x     | :white_check_mark: |
-| 2.x     | :x:                |
-| 1.x     | :x:                |
-| 0.x     | :x:                |
+| Version | First released                                                                      | Supported          |
+| ------- | ----------------------------------------------------------------------------------- | ------------------ |
+| 4.x     | [2026-05-05](https://github.com/chimurai/http-proxy-middleware/releases/tag/v4.0.0) | :white_check_mark: |
+| 3.x     | [2024-04-01](https://github.com/chimurai/http-proxy-middleware/releases/tag/v3.0.0) | :white_check_mark: |
+| 2.x     | [2021-05-07](https://github.com/chimurai/http-proxy-middleware/releases/tag/v2.0.0) | :x:                |
+| 1.x     | [2020-02-18](https://github.com/chimurai/http-proxy-middleware/releases/tag/v1.0.0) | :x:                |
+| 0.x     | [2015-03-31](https://github.com/chimurai/http-proxy-middleware/releases/tag/v0.0.5) | :x:                |
 
 ## Reporting a Vulnerability
 
