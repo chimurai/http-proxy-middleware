@@ -261,4 +261,33 @@ describe('responseInterceptor()', () => {
       expect(response.header.etag).toBe('"123"');
     });
   });
+
+  describe('interceptor errors', () => {
+    beforeEach(async () => {
+      await targetServer.forGet('/json').thenReply(200, JSON.stringify({ source: 'json' }), {
+        'content-type': 'application/json; charset=utf-8',
+      });
+
+      agent = request(
+        createApp(
+          createProxyMiddleware({
+            target: targetServer.url,
+            changeOrigin: true,
+            selfHandleResponse: true,
+            on: {
+              proxyRes: responseInterceptor(async () => {
+                throw new Error('boom in interceptor');
+              }),
+            },
+          }),
+        ),
+      );
+    });
+
+    it('should respond 500 instead of hanging when the interceptor throws', async () => {
+      const response = await agent.get('/json').expect(500);
+
+      expect(response.text).toBe('Error in response interceptor');
+    });
+  });
 });
