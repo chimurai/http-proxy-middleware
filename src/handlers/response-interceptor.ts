@@ -70,40 +70,75 @@ export function responseInterceptor<
       chunks.length = 0; // clear chunks array
       bufferLength = 0;
 
-      // copy original headers
-      copyHeaders(proxyRes, res);
+      try {
+        // copy original headers
+        copyHeaders(proxyRes, res);
 
-      // RFC 9110: HEAD and 1xx/204/304 responses do not include content.
-      // End the response after headers to avoid writing an invalid body.
-      if (isBodylessResponse(proxyRes.statusCode, req.method)) {
+        // RFC 9110: HEAD and 1xx/204/304 responses do not include content.
+        // End the response after headers to avoid writing an invalid body.
+        if (isBodylessResponse(proxyRes.statusCode, req.method)) {
+          res.end();
+          return;
+        }
+
+        // call interceptor with intercepted response (buffer)
+        debug('call interceptor function: %s', getFunctionName(interceptor));
+        const interceptedBuffer = Buffer.from(
+          await interceptor(buffer, originalProxyRes, req, res),
+        );
+
+        // set correct content-length (with double byte character support)
+        debug('set content-length: %s', Buffer.byteLength(interceptedBuffer));
+
+        // Buffered responses cannot preserve trailer framing.
+        // Remove trailer declaration (and transfer-encoding just in case) before setting content-length.
+        res.removeHeader('trailer');
+        res.removeHeader('transfer-encoding');
+        res.setHeader('content-length', Buffer.byteLength(interceptedBuffer));
+
+        debug('write intercepted response');
+        res.write(interceptedBuffer);
         res.end();
-        return;
+      } catch (error) {
+        // A throwing interceptor (or one returning no body) must not leave
+        // the response hanging or crash the process with an unhandled rejection.
+        debug('error in response interceptor: %O', error);
+        endWithError(res, 500, 'Error in response interceptor', error);
       }
-
-      // call interceptor with intercepted response (buffer)
-      debug('call interceptor function: %s', getFunctionName(interceptor));
-      const interceptedBuffer = Buffer.from(await interceptor(buffer, originalProxyRes, req, res));
-
-      // set correct content-length (with double byte character support)
-      debug('set content-length: %s', Buffer.byteLength(interceptedBuffer));
-
-      // Buffered responses cannot preserve trailer framing.
-      // Remove trailer declaration (and transfer-encoding just in case) before setting content-length.
-      res.removeHeader('trailer');
-      res.removeHeader('transfer-encoding');
-      res.setHeader('content-length', Buffer.byteLength(interceptedBuffer));
-
-      debug('write intercepted response');
-      res.write(interceptedBuffer);
-      res.end();
     });
 
     _proxyRes.on('error', (error) => {
       chunks.length = 0; // clear chunks array
       bufferLength = 0;
-      res.end(`Error fetching proxied request: ${error.message}`);
+      endWithError(res, 502, `Error fetching proxied request: ${error.message}`, error);
     });
   };
+}
+
+function endWithError<TRes extends http.ServerResponse = http.ServerResponse>(
+  res: TRes,
+  statusCode: number,
+  message: string,
+  error: unknown,
+): void {
+  if (res.writableEnded) {
+    return;
+  }
+
+  if (res.headersSent) {
+    // The status line and headers are already on the wire, so the only
+    // honest signal left is to abort the response.
+    res.destroy(error instanceof Error ? error : new Error(message));
+    return;
+  }
+
+  res.statusCode = statusCode;
+  res.statusMessage = statusCode === 502 ? 'Bad Gateway' : 'Internal Server Error';
+  // The copied content-length and content-type describe the upstream
+  // body, not this one.
+  res.removeHeader('content-length');
+  res.setHeader('content-type', 'text/plain; charset=utf-8');
+  res.end(message);
 }
 
 function isBodylessResponse(statusCode?: number, method?: string): boolean {
