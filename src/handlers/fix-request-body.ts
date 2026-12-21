@@ -67,16 +67,21 @@ export function fixRequestBody<TReq extends BodyParserLikeRequest = BodyParserLi
     proxyReq.write(proxyData);
   };
 
+  const normalizedContentType = contentType.toLowerCase();
+
   try {
     // Use if-elseif to prevent multiple writeBody/setHeader calls:
     // Error: "Cannot set headers after they are sent to the client"
-    if (contentType.includes('application/json') || contentType.includes('+json')) {
+    if (
+      normalizedContentType.includes('application/json') ||
+      normalizedContentType.includes('+json')
+    ) {
       writeBody(JSON.stringify(requestBody));
-    } else if (contentType.includes('application/x-www-form-urlencoded')) {
+    } else if (normalizedContentType.includes('application/x-www-form-urlencoded')) {
       writeBody(querystring.stringify(requestBody as querystring.ParsedUrlQueryInput));
-    } else if (contentType.includes('multipart/form-data')) {
+    } else if (normalizedContentType.includes('multipart/form-data')) {
       writeBody(stringifyFormData(contentType, requestBody));
-    } else if (contentType.includes('text/plain')) {
+    } else if (normalizedContentType.includes('text/plain')) {
       writeBody(requestBody as string);
     }
   } catch (error) {
