@@ -38,7 +38,7 @@ export function fixRequestBody<TReq extends BodyParserLikeRequest = BodyParserLi
     return;
   }
 
-  const contentType = proxyReq.getHeader('Content-Type') as string;
+  const contentType = proxyReq.getHeader('Content-Type');
 
   if (!contentType) {
     return;
@@ -67,21 +67,19 @@ export function fixRequestBody<TReq extends BodyParserLikeRequest = BodyParserLi
     proxyReq.write(proxyData);
   };
 
-  const normalizedContentType = contentType.toLowerCase();
-
   try {
+    const headerValue = Array.isArray(contentType) ? (contentType[0] ?? '') : contentType;
+    const mediaType = (headerValue as string).split(';', 1)[0].trim().toLowerCase();
+
     // Use if-elseif to prevent multiple writeBody/setHeader calls:
     // Error: "Cannot set headers after they are sent to the client"
-    if (
-      normalizedContentType.includes('application/json') ||
-      normalizedContentType.includes('+json')
-    ) {
+    if (mediaType.includes('application/json') || mediaType.includes('+json')) {
       writeBody(JSON.stringify(requestBody));
-    } else if (normalizedContentType.includes('application/x-www-form-urlencoded')) {
+    } else if (mediaType.includes('application/x-www-form-urlencoded')) {
       writeBody(querystring.stringify(requestBody as querystring.ParsedUrlQueryInput));
-    } else if (normalizedContentType.includes('multipart/form-data')) {
-      writeBody(stringifyFormData(contentType, requestBody));
-    } else if (normalizedContentType.includes('text/plain')) {
+    } else if (mediaType.includes('multipart/form-data')) {
+      writeBody(stringifyFormData(headerValue as string, requestBody));
+    } else if (mediaType.includes('text/plain')) {
       writeBody(requestBody as string);
     }
   } catch (error) {
