@@ -463,4 +463,15 @@ describe('fixRequestBody', () => {
     expect(proxyRequest.destroy).toHaveBeenCalledTimes(1);
     expect(proxyRequest.destroy).toHaveBeenCalledWith(expect.any(Error));
   });
+
+  it('should not match unsupported media types by substring', () => {
+    const proxyRequest = fakeProxyRequest();
+    proxyRequest.setHeader('content-type', 'Application/JSON-Seq');
+
+    fixRequestBody(proxyRequest, createRequestWithBody({ someField: 'some value' }));
+
+    expect(proxyRequest.setHeader).not.toHaveBeenCalledWith('Content-Length', expect.anything());
+    expect(proxyRequest.write).not.toHaveBeenCalled();
+    expect(proxyRequest.destroy).not.toHaveBeenCalled();
+  });
 });

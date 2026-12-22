@@ -73,13 +73,13 @@ export function fixRequestBody<TReq extends BodyParserLikeRequest = BodyParserLi
 
     // Use if-elseif to prevent multiple writeBody/setHeader calls:
     // Error: "Cannot set headers after they are sent to the client"
-    if (mediaType.includes('application/json') || mediaType.includes('+json')) {
+    if (mediaType === 'application/json' || mediaType.endsWith('+json')) {
       writeBody(JSON.stringify(requestBody));
-    } else if (mediaType.includes('application/x-www-form-urlencoded')) {
+    } else if (mediaType === 'application/x-www-form-urlencoded') {
       writeBody(querystring.stringify(requestBody as querystring.ParsedUrlQueryInput));
-    } else if (mediaType.includes('multipart/form-data')) {
+    } else if (mediaType === 'multipart/form-data') {
       writeBody(stringifyFormData(headerValue as string, requestBody));
-    } else if (mediaType.includes('text/plain')) {
+    } else if (mediaType === 'text/plain') {
       writeBody(requestBody as string);
     }
   } catch (error) {
