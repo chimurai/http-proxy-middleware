@@ -227,7 +227,7 @@ export class HttpProxyMiddleware<
     await this.applyRouter(req, res, newProxyOptions);
     normalizeIPv6LiteralTargets(newProxyOptions);
     await this.applyPathRewrite(req, res, this.pathRewriter, newProxyOptions);
-    this.removeInvalidTrailerHeader(req);
+    this.removeInvalidTrailerHeader(req, newProxyOptions);
 
     return newProxyOptions;
   };
@@ -268,10 +268,13 @@ export class HttpProxyMiddleware<
   /**
    * Remove invalid 'trailer' header (ERR_HTTP_TRAILER_INVALID)
    */
-  private removeInvalidTrailerHeader = (req: TReq): void => {
+  private removeInvalidTrailerHeader = (req: TReq, options: Options<TReq, TRes>): void => {
     // Trailer declarations require chunked transfer encoding in HTTP/1.1.
-    if (!isChunkedTransferEncoding(req.headers['transfer-encoding'])) {
-      debug('removing invalid trailer header from non-chunked request');
+    const requestIsChunked = isChunkedTransferEncoding(req.headers['transfer-encoding']);
+    const expectRedirectWithoutChunkedFraming = options.followRedirects && req.headers.expect;
+
+    if (!requestIsChunked || expectRedirectWithoutChunkedFraming) {
+      debug('removing Trailer header from request that may be sent without chunked framing');
       delete req.headers.trailer;
     }
   };

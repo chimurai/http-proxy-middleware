@@ -108,7 +108,8 @@ describe('E2E http-proxy-middleware', () => {
         const targetServer = createHttpServer((req, res) => {
           targetTrailers.set(`${req.method} ${req.url}`, req.headers.trailer);
           if (req.method === 'POST') {
-            res.writeHead(302, { Location: '/redirected' });
+            const location = req.url === '/api/expect' ? '/redirected-expect' : '/redirected';
+            res.writeHead(302, { Location: location });
             res.end();
             return;
           }
@@ -196,6 +197,27 @@ describe('E2E http-proxy-middleware', () => {
           expect(targetTrailers.get('POST /api/')).toBe('x');
           expect(targetTrailers.get('GET /redirected')).toBeUndefined();
           expect(onProxyReq).toHaveBeenCalledTimes(3);
+          expect(onError).not.toHaveBeenCalled();
+
+          const expectResponse = await new Promise<string>((resolve, reject) => {
+            const socket = connect(address.port, '127.0.0.1');
+            let responseText = '';
+
+            socket.setEncoding('utf8');
+            socket.on('data', (chunk) => (responseText += chunk));
+            socket.once('error', reject);
+            socket.once('end', () => resolve(responseText));
+            socket.once('connect', () =>
+              socket.write(
+                'POST /api/expect HTTP/1.1\r\nHost: 127.0.0.1\r\nTrailer: x\r\nTransfer-Encoding: chunked\r\nExpect: 100-continue\r\nConnection: close\r\n\r\n0\r\nx: value\r\n\r\n',
+              ),
+            );
+          });
+
+          expect(expectResponse).toContain('200 OK');
+          expect(expectResponse).toContain('OK');
+          expect(targetTrailers.get('POST /api/expect')).toBeUndefined();
+          expect(targetTrailers.get('GET /redirected-expect')).toBeUndefined();
           expect(onError).not.toHaveBeenCalled();
         } finally {
           await new Promise<void>((resolve, reject) =>
