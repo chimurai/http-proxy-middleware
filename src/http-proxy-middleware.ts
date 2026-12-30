@@ -271,7 +271,8 @@ export class HttpProxyMiddleware<
     }
   };
 
-  // Must happen before httpxy builds any request: redirects can drop the chunked framing
+  // Must happen before httpxy builds any request: redirects can drop the chunked framing.
+  // For stability/safety, Trailer is always sanitized on proxied requests, including chunked cases.
   private removeRequestTrailerHeader = (req: TReq, options: Options<TReq, TRes>): void => {
     delete req.headers.trailer;
 

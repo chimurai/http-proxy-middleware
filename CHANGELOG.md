@@ -5,7 +5,7 @@
 - fix(logger-plugin): log target ipv6 port
 - fix(logger-plugin): log target port with agent config
 - fix(types): fix proxyRes type
-- fix(http-proxy-middleware): fix ERR_HTTP_TRAILER_INVALID
+- fix(http-proxy-middleware): fix ERR_HTTP_TRAILER_INVALID (always sanitize Trailer on proxied requests, including chunked cases, for stability/safety)
 
 ## [v4.2.2](https://github.com/chimurai/http-proxy-middleware/releases/tag/v4.2.2)
 
