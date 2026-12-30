@@ -41,14 +41,11 @@ export function removeRequestTrailerHeader<
   const isOutgoingChunked = isChunkedTransferEncoding(outgoingTransferEncoding);
 
   const hasExpect = req.headers.expect !== undefined || getOptionHeader(options.headers, 'expect');
-  const shouldFollowRedirects = Boolean(options.followRedirects); // followRedirects may also be a number (max redirects)
-  const shouldForceRemoveForRedirectSafety = shouldFollowRedirects && Boolean(hasExpect);
+  // followRedirects may also be a number (max redirects)
+  const shouldForceRemoveForRedirectSafety = Boolean(options.followRedirects) && Boolean(hasExpect);
   const isUpgradeRequest = req.headers.upgrade !== undefined;
   const shouldRemoveEarly =
-    !isOutgoingChunked ||
-    shouldFollowRedirects ||
-    shouldForceRemoveForRedirectSafety ||
-    isUpgradeRequest;
+    !isOutgoingChunked || shouldForceRemoveForRedirectSafety || isUpgradeRequest;
 
   if (shouldRemoveEarly) {
     delete req.headers.trailer;

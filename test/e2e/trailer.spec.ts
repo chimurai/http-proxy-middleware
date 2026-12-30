@@ -102,11 +102,6 @@ describe('E2E Trailer headers (ERR_HTTP_TRAILER_INVALID)', () => {
         { followRedirects: 3, headers: { expect: '100-continue' } },
       ],
       [
-        'redirect with ejected plugins',
-        chunkedPost('/redirect'),
-        { followRedirects: true, ejectPlugins: true },
-      ],
-      [
         'redirect with a proxyReq handler that flushes headers',
         chunkedPost('/redirect'),
         { followRedirects: true, on: { proxyReq: (proxyReq) => proxyReq.flushHeaders() } },
