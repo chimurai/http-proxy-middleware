@@ -226,6 +226,7 @@ export class HttpProxyMiddleware<
     await this.applyRouter(req, res, newProxyOptions);
     normalizeIPv6LiteralTargets(newProxyOptions);
     await this.applyPathRewrite(req, res, this.pathRewriter, newProxyOptions);
+    this.removeInvalidTrailerHeader(req);
 
     return newProxyOptions;
   };
@@ -260,6 +261,22 @@ export class HttpProxyMiddleware<
       } else {
         debug('pathRewrite: no rewritten path found: %s', req.url);
       }
+    }
+  };
+
+  /**
+   * Remove invalid 'trailer' header (ERR_HTTP_TRAILER_INVALID)
+   */
+  private removeInvalidTrailerHeader = (req: TReq): void => {
+    // Trailer declarations require chunked transfer encoding in HTTP/1.1.
+    const transferEncoding = req.headers['transfer-encoding'];
+    const isChunked = transferEncoding
+      ?.split(',')
+      .some((encoding) => encoding.trim().toLowerCase() === 'chunked');
+
+    if (!isChunked) {
+      debug('removing invalid trailer header from non-chunked request');
+      delete req.headers.trailer;
     }
   };
 }
