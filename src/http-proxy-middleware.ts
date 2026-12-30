@@ -13,7 +13,6 @@ import { createPathRewriter } from './path-rewriter.js';
 import { getTarget } from './router.js';
 import type { Filter, Logger, NextFunction, Options, RequestHandler } from './types.js';
 import { getFunctionName } from './utils/function.js';
-import { isChunkedTransferEncoding } from './utils/headers.js';
 import { normalizeIPv6LiteralTargets } from './utils/ipv6.js';
 
 export class HttpProxyMiddleware<
@@ -35,6 +34,13 @@ export class HttpProxyMiddleware<
 
     debug(`create proxy server`);
     this.proxy = createProxyServer({});
+
+    // httpxy never forwards trailers, and a leftover declaration can crash Node (ERR_HTTP_TRAILER_INVALID)
+    this.proxy.on('proxyRes', (proxyRes) => {
+      if (!this.proxyOptions.selfHandleResponse) {
+        delete proxyRes.headers.trailer;
+      }
+    });
 
     this.registerPlugins(this.proxy, this.proxyOptions);
 
@@ -227,7 +233,7 @@ export class HttpProxyMiddleware<
     await this.applyRouter(req, res, newProxyOptions);
     normalizeIPv6LiteralTargets(newProxyOptions);
     await this.applyPathRewrite(req, res, this.pathRewriter, newProxyOptions);
-    this.removeInvalidTrailerHeader(req, newProxyOptions);
+    this.removeRequestTrailerHeader(req, newProxyOptions);
 
     return newProxyOptions;
   };
@@ -265,17 +271,14 @@ export class HttpProxyMiddleware<
     }
   };
 
-  /**
-   * Remove invalid 'trailer' header (ERR_HTTP_TRAILER_INVALID)
-   */
-  private removeInvalidTrailerHeader = (req: TReq, options: Options<TReq, TRes>): void => {
-    // Trailer declarations require chunked transfer encoding in HTTP/1.1.
-    const requestIsChunked = isChunkedTransferEncoding(req.headers['transfer-encoding']);
-    const expectRedirectWithoutChunkedFraming = options.followRedirects && req.headers.expect;
+  // Must happen before httpxy builds any request: redirects can drop the chunked framing
+  private removeRequestTrailerHeader = (req: TReq, options: Options<TReq, TRes>): void => {
+    delete req.headers.trailer;
 
-    if (!requestIsChunked || expectRedirectWithoutChunkedFraming) {
-      debug('removing Trailer header from request that may be sent without chunked framing');
-      delete req.headers.trailer;
+    if (options.headers) {
+      options.headers = Object.fromEntries(
+        Object.entries(options.headers).filter(([name]) => name.toLowerCase() !== 'trailer'),
+      );
     }
   };
 }
