@@ -74,9 +74,48 @@ describe('responseInterceptor', () => {
 
     proxyRes.emit('error', new Error('some error message'));
 
-    expect(res.setHeader).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(502);
+    expect(res.getHeader('content-type')).toBe('text/plain; charset=utf-8');
     expect(res.write).not.toHaveBeenCalled();
     expect(res.end).toHaveBeenCalledWith('Error fetching proxied request: some error message');
+  });
+
+  it('should end with 500 when the interceptor throws', async () => {
+    const proxyRes = createMockRequest({
+      statusCode: 200,
+      headers: { 'content-length': '3', 'content-type': 'application/json' },
+    });
+    const req = createMockRequest();
+    const res = createMockResponse();
+
+    responseInterceptor(async () => {
+      throw new Error('boom in interceptor');
+    })(proxyRes, req, res);
+
+    proxyRes.emit('data', Buffer.from('HPM'));
+    proxyRes.emit('end');
+    await waitInterceptorHandler();
+
+    expect(res.statusCode).toBe(500);
+    expect(res.getHeader('content-length')).toBeUndefined();
+    expect(res.getHeader('content-type')).toBe('text/plain; charset=utf-8');
+    expect(res.write).not.toHaveBeenCalled();
+    expect(res.end).toHaveBeenCalledWith('Error in response interceptor');
+  });
+
+  it('should end with 500 when the interceptor returns no body', async () => {
+    const proxyRes = createMockRequest();
+    const req = createMockRequest();
+    const res = createMockResponse();
+
+    responseInterceptor(async () => undefined as unknown as Buffer)(proxyRes, req, res);
+
+    proxyRes.emit('data', Buffer.from('HPM'));
+    proxyRes.emit('end');
+    await waitInterceptorHandler();
+
+    expect(res.statusCode).toBe(500);
+    expect(res.end).toHaveBeenCalledWith('Error in response interceptor');
   });
 
   it('should not write response body for HEAD requests', async () => {
