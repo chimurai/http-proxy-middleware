@@ -36,18 +36,6 @@ export class HttpProxyMiddleware<
     debug(`create proxy server`);
     this.proxy = createProxyServer({});
 
-    // Keep outgoing requests safe: never send Trailer declarations from proxy requests.
-    this.proxy.on('proxyReq', (proxyReq) => {
-      proxyReq.removeHeader('trailer');
-    });
-
-    // httpxy never forwards trailers, and a leftover declaration can crash Node (ERR_HTTP_TRAILER_INVALID)
-    this.proxy.on('proxyRes', (proxyRes) => {
-      if (!this.proxyOptions.selfHandleResponse) {
-        delete proxyRes.headers.trailer;
-      }
-    });
-
     this.registerPlugins(this.proxy, this.proxyOptions);
 
     this.pathRewriter = createPathRewriter<TReq, TRes>(this.proxyOptions.pathRewrite); // returns undefined when "pathRewrite" is not provided
