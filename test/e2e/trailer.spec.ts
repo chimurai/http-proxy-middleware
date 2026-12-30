@@ -135,6 +135,24 @@ describe('E2E Trailer headers (ERR_HTTP_TRAILER_INVALID)', () => {
 
       expect(headers).toEqual({ Trailer: 'x-a' });
     });
+
+    it('should keep incoming chunked Trailer visible to proxyReq hooks', async () => {
+      let trailerInHook: string | undefined;
+      const target = await startTarget();
+      const port = await startProxy(target.port, {
+        on: {
+          proxyReq: (_proxyReq, req) => {
+            trailerInHook = req.headers.trailer as string | undefined;
+          },
+        },
+      });
+
+      const response = await send(port, chunkedPost('/'));
+
+      expect(response).toContain('HTTP/1.1 200 OK');
+      expect(trailerInHook).toBe('x-a');
+      expect(target.trailers.filter(Boolean)).toEqual([]);
+    });
   });
 
   describe('response', () => {

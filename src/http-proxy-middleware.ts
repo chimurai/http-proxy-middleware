@@ -13,6 +13,7 @@ import { createPathRewriter } from './path-rewriter.js';
 import { getTarget } from './router.js';
 import type { Filter, Logger, NextFunction, Options, RequestHandler } from './types.js';
 import { getFunctionName } from './utils/function.js';
+import { removeRequestTrailerHeader } from './utils/headers.js';
 import { normalizeIPv6LiteralTargets } from './utils/ipv6.js';
 
 export class HttpProxyMiddleware<
@@ -34,6 +35,11 @@ export class HttpProxyMiddleware<
 
     debug(`create proxy server`);
     this.proxy = createProxyServer({});
+
+    // Keep outgoing requests safe: never send Trailer declarations from proxy requests.
+    this.proxy.on('proxyReq', (proxyReq) => {
+      proxyReq.removeHeader('trailer');
+    });
 
     // httpxy never forwards trailers, and a leftover declaration can crash Node (ERR_HTTP_TRAILER_INVALID)
     this.proxy.on('proxyRes', (proxyRes) => {
@@ -233,7 +239,7 @@ export class HttpProxyMiddleware<
     await this.applyRouter(req, res, newProxyOptions);
     normalizeIPv6LiteralTargets(newProxyOptions);
     await this.applyPathRewrite(req, res, this.pathRewriter, newProxyOptions);
-    this.removeRequestTrailerHeader(req, newProxyOptions);
+    removeRequestTrailerHeader(req, newProxyOptions);
 
     return newProxyOptions;
   };
@@ -268,18 +274,6 @@ export class HttpProxyMiddleware<
       } else {
         debug('pathRewrite: no rewritten path found: %s', req.url);
       }
-    }
-  };
-
-  // Must happen before httpxy builds any request: redirects can drop the chunked framing.
-  // For stability/safety, Trailer is always sanitized on proxied requests, including chunked cases.
-  private removeRequestTrailerHeader = (req: TReq, options: Options<TReq, TRes>): void => {
-    delete req.headers.trailer;
-
-    if (options.headers) {
-      options.headers = Object.fromEntries(
-        Object.entries(options.headers).filter(([name]) => name.toLowerCase() !== 'trailer'),
-      );
     }
   };
 }
