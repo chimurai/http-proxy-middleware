@@ -23,15 +23,12 @@ export function getOptionHeader<
 }
 
 export function isChunkedTransferEncoding(value: string | string[] | undefined): boolean {
-  if (Array.isArray(value)) {
-    return value.some((entry) => /(^|,)\s*chunked\s*(,|$)/i.test(entry));
-  }
-
-  if (typeof value === 'string') {
-    return /(^|,)\s*chunked\s*(,|$)/i.test(value);
-  }
-
-  return false;
+  return value
+    ? value
+        .toString()
+        .split(',')
+        .some((encoding) => encoding.trim().toLowerCase() === 'chunked')
+    : false;
 }
 
 export function removeRequestTrailerHeader<
