@@ -6,6 +6,7 @@ import {
   errorResponsePlugin,
   loggerPlugin,
   proxyEventsPlugin,
+  removeInvalidTrailerHeaderPlugin,
 } from '../../src/index.js';
 import { definePlugin } from '../../src/plugins/define-plugin.js';
 import type { Plugin } from '../../src/types.js';
@@ -16,10 +17,11 @@ describe('getPlugins', () => {
   it('should return default plugins when no user plugins are provided', () => {
     plugins = getPlugins({});
 
-    expect(plugins).toHaveLength(4);
+    expect(plugins).toHaveLength(5);
     expect(plugins).toStrictEqual([
       debugProxyErrorsPlugin,
       proxyEventsPlugin,
+      removeInvalidTrailerHeaderPlugin,
       loggerPlugin,
       errorResponsePlugin,
     ]);
@@ -41,10 +43,11 @@ describe('getPlugins', () => {
       plugins: [myPlugin],
     });
 
-    expect(plugins).toHaveLength(5);
+    expect(plugins).toHaveLength(6);
     expect(plugins).toStrictEqual([
       debugProxyErrorsPlugin,
       proxyEventsPlugin,
+      removeInvalidTrailerHeaderPlugin,
       loggerPlugin,
       errorResponsePlugin,
       myPlugin,
@@ -89,7 +92,12 @@ describe('getPlugins', () => {
       },
     });
 
-    expect(plugins).toHaveLength(3);
-    expect(plugins).toStrictEqual([debugProxyErrorsPlugin, proxyEventsPlugin, loggerPlugin]);
+    expect(plugins).toHaveLength(4);
+    expect(plugins).toStrictEqual([
+      debugProxyErrorsPlugin,
+      proxyEventsPlugin,
+      removeInvalidTrailerHeaderPlugin,
+      loggerPlugin,
+    ]);
   });
 });

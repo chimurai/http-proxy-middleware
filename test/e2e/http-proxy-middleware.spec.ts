@@ -95,7 +95,7 @@ describe('E2E http-proxy-middleware', () => {
     });
 
     describe('Trailer headers', () => {
-      it('should strip Trailer only from non-chunked proxied requests', async () => {
+      it('should strip Trailer from non-chunked requests, including redirects', async () => {
         const targetTrailers = new Map<string, string | undefined>();
         let chunkedTrailerAtHook: string | undefined;
         const onError = vi.fn();
@@ -106,7 +106,12 @@ describe('E2E http-proxy-middleware', () => {
         });
 
         const targetServer = createHttpServer((req, res) => {
-          targetTrailers.set(req.method ?? '', req.headers.trailer);
+          targetTrailers.set(`${req.method} ${req.url}`, req.headers.trailer);
+          if (req.method === 'POST') {
+            res.writeHead(302, { Location: '/redirected' });
+            res.end();
+            return;
+          }
           res.end('OK');
         }).listen(0, '127.0.0.1');
         await new Promise<void>((resolve) => targetServer.once('listening', resolve));
@@ -120,6 +125,7 @@ describe('E2E http-proxy-middleware', () => {
           createProxyMiddleware({
             target: `http://127.0.0.1:${targetAddress.port}`,
             pathFilter: '/api',
+            followRedirects: true,
             on: { error: onError, proxyReq: onProxyReq },
           }),
         ).listen(0, '127.0.0.1');
@@ -151,7 +157,7 @@ describe('E2E http-proxy-middleware', () => {
           expect(response).toContain('200 OK');
           expect(response).toContain('OK');
           expect(onError).not.toHaveBeenCalled();
-          expect(targetTrailers.get('GET')).toBeUndefined();
+          expect(targetTrailers.get('GET /api/')).toBeUndefined();
 
           const chunkedResponse = await new Promise<{
             statusCode: number | undefined;
@@ -187,8 +193,9 @@ describe('E2E http-proxy-middleware', () => {
           expect(chunkedResponse.statusCode).toBe(200);
           expect(chunkedResponse.text).toBe('OK');
           expect(chunkedTrailerAtHook).toBe('x');
-          expect(targetTrailers.get('POST')).toBe('x');
-          expect(onProxyReq).toHaveBeenCalledTimes(2);
+          expect(targetTrailers.get('POST /api/')).toBe('x');
+          expect(targetTrailers.get('GET /redirected')).toBeUndefined();
+          expect(onProxyReq).toHaveBeenCalledTimes(3);
           expect(onError).not.toHaveBeenCalled();
         } finally {
           await new Promise<void>((resolve, reject) =>

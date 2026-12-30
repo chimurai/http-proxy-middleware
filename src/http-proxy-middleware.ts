@@ -13,6 +13,7 @@ import { createPathRewriter } from './path-rewriter.js';
 import { getTarget } from './router.js';
 import type { Filter, Logger, NextFunction, Options, RequestHandler } from './types.js';
 import { getFunctionName } from './utils/function.js';
+import { isChunkedTransferEncoding } from './utils/headers.js';
 import { normalizeIPv6LiteralTargets } from './utils/ipv6.js';
 
 export class HttpProxyMiddleware<
@@ -269,12 +270,7 @@ export class HttpProxyMiddleware<
    */
   private removeInvalidTrailerHeader = (req: TReq): void => {
     // Trailer declarations require chunked transfer encoding in HTTP/1.1.
-    const transferEncoding = req.headers['transfer-encoding'];
-    const isChunked = transferEncoding
-      ?.split(',')
-      .some((encoding) => encoding.trim().toLowerCase() === 'chunked');
-
-    if (!isChunked) {
+    if (!isChunkedTransferEncoding(req.headers['transfer-encoding'])) {
       debug('removing invalid trailer header from non-chunked request');
       delete req.headers.trailer;
     }
