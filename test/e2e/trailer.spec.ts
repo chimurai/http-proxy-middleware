@@ -92,6 +92,16 @@ describe('E2E Trailer headers (ERR_HTTP_TRAILER_INVALID)', () => {
         { followRedirects: true, headers: { expect: '100-continue' } },
       ],
       [
+        'numeric followRedirects with Expect from the client',
+        chunkedPost('/redirect', 'Expect: 100-continue\r\n'),
+        { followRedirects: 3 },
+      ],
+      [
+        'numeric followRedirects with Expect from options.headers',
+        chunkedPost('/redirect'),
+        { followRedirects: 3, headers: { expect: '100-continue' } },
+      ],
+      [
         'redirect with ejected plugins',
         chunkedPost('/redirect'),
         { followRedirects: true, ejectPlugins: true },
