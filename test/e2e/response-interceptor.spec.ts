@@ -1,16 +1,33 @@
 import { createProxyMiddleware, responseInterceptor } from '../../src';
 import { createApp } from './test-kit';
 import * as request from 'supertest';
+import { Mockttp, getLocal } from 'mockttp';
+import * as zlib from 'zlib';
 
 describe('responseInterceptor()', () => {
   let agent: request.SuperTest<request.Test>;
+  let mockTargetServer: Mockttp;
+
+  beforeEach(async () => {
+    mockTargetServer = getLocal();
+    await mockTargetServer.start();
+  });
+
+  afterEach(async () => {
+    await mockTargetServer.stop();
+  });
 
   describe('intercept responses', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
+      await mockTargetServer.get('/json').thenReply(200, JSON.stringify({ source: 'target' }), {
+        'content-type': 'application/json',
+      });
+      await mockTargetServer.get('/image').thenReply(200, 'PNG', { 'content-type': 'image/png' });
+
       agent = request(
         createApp(
           createProxyMiddleware({
-            target: `http://httpbin.org`,
+            target: `http://localhost:${mockTargetServer.port}`,
             changeOrigin: true, // for vhosted sites, changes host header to match to target's host
             selfHandleResponse: true,
             onProxyRes: responseInterceptor(async (responseBuffer, proxyRes, req, res) => {
@@ -22,12 +39,12 @@ describe('responseInterceptor()', () => {
       );
     });
 
-    it('should return totally different response from http://httpbin.org/json', async () => {
+    it('should return totally different response from target /json', async () => {
       const response = await agent.get(`/json`).expect(200);
       expect(response.body.foo).toEqual('bar');
     });
 
-    it('should return totally different response from http://httpbin.org/image', async () => {
+    it('should return totally different response from target /image', async () => {
       const response = await agent
         .get(`/image`)
         .expect('Content-Type', 'application/json; charset=utf-8')
@@ -35,18 +52,24 @@ describe('responseInterceptor()', () => {
       expect(response.body.foo).toEqual('bar');
     });
 
-    it('should support double bytes characters http://httpbin.org/json', async () => {
+    it('should support double bytes characters for /json', async () => {
       const response = await agent.get(`/json`).expect(200);
       expect(response.body.favorite).toEqual('叉燒包');
     });
   });
 
   describe('intercept responses with original headers', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
+      await mockTargetServer.get('/cookies/set/cookie/monster').thenReply(302, '', {
+        'access-control-allow-origin': '*',
+        date: new Date().toUTCString(),
+        'set-cookie': 'cookie=monster; Path=/',
+      });
+
       agent = request(
         createApp(
           createProxyMiddleware({
-            target: `http://httpbin.org`,
+            target: `http://localhost:${mockTargetServer.port}`,
             changeOrigin: true, // for vhosted sites, changes host header to match to target's host
             selfHandleResponse: true,
             onProxyRes: responseInterceptor(async (responseBuffer, proxyRes, req, res) => {
@@ -57,7 +80,7 @@ describe('responseInterceptor()', () => {
       );
     });
 
-    it('should proxy and return original headers from http://httpbin.org/cookies/set/cookie/monster', async () => {
+    it('should proxy and return original headers from /cookies/set/cookie/monster', async () => {
       return agent
         .get(`/cookies/set/cookie/monster`)
         .expect('Access-Control-Allow-Origin', '*')
@@ -68,11 +91,26 @@ describe('responseInterceptor()', () => {
   });
 
   describe('intercept compressed responses', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
+      const replyCompressed = (
+        path: string,
+        encoding: string,
+        compress: (input: string) => Buffer,
+        body: Record<string, boolean>
+      ) =>
+        mockTargetServer.get(path).thenReply(200, compress(JSON.stringify(body)), {
+          'content-encoding': encoding,
+          'content-type': 'application/json',
+        });
+
+      await replyCompressed('/brotli', 'br', zlib.brotliCompressSync, { brotli: true });
+      await replyCompressed('/gzip', 'gzip', zlib.gzipSync, { gzipped: true });
+      await replyCompressed('/deflate', 'deflate', zlib.deflateSync, { deflated: true });
+
       agent = request(
         createApp(
           createProxyMiddleware({
-            target: `http://httpbin.org`,
+            target: `http://localhost:${mockTargetServer.port}`,
             changeOrigin: true, // for vhosted sites, changes host header to match to target's host
             selfHandleResponse: true,
             onProxyRes: responseInterceptor(async (buffer) => buffer),
@@ -81,17 +119,17 @@ describe('responseInterceptor()', () => {
       );
     });
 
-    it('should return decompressed brotli response http://httpbin.org/brotli', async () => {
+    it('should return decompressed brotli response from /brotli', async () => {
       const response = await agent.get(`/brotli`).expect(200);
       expect(response.body.brotli).toBe(true);
     });
 
-    it('should return decompressed gzipped response from http://httpbin.org/gzip', async () => {
+    it('should return decompressed gzipped response from /gzip', async () => {
       const response = await agent.get(`/gzip`).expect(200);
       expect(response.body.gzipped).toBe(true);
     });
 
-    it('should return decompressed deflated response from http://httpbin.org/deflate', async () => {
+    it('should return decompressed deflated response from /deflate', async () => {
       const response = await agent.get(`/deflate`).expect(200);
       expect(response.body.deflated).toBe(true);
     });
