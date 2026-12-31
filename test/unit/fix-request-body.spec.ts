@@ -6,7 +6,7 @@ import { fixRequestBody } from '../../src/handlers/fix-request-body';
 import type { Request } from '../../src/types';
 
 const fakeProxyRequest = () => {
-  const proxyRequest = new ClientRequest('http://some-host');
+  const proxyRequest = new ClientRequest('http://localhost');
   proxyRequest.emit = jest.fn();
 
   return proxyRequest;

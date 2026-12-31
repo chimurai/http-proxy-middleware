@@ -29,7 +29,7 @@ describe('Usage in Express', () => {
       const proxyConfig: Options = {
         changeOrigin: true,
         logLevel: 'silent',
-        target: 'http://jsonplaceholder.typicode.com',
+        target: 'http://localhost:8000',
       };
       sub.use(createProxyMiddleware(filter, proxyConfig));
 
