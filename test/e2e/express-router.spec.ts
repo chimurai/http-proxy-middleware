@@ -1,4 +1,5 @@
 import * as express from 'express';
+import { Mockttp, getLocal } from 'mockttp';
 import * as request from 'supertest';
 
 import { Options } from '../../src/index';
@@ -7,9 +8,16 @@ import { createProxyMiddleware } from './test-kit';
 describe('Usage in Express', () => {
   let app: express.Express;
   let agent: request.Agent;
+  let mockTargetServer: Mockttp;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     app = express();
+    mockTargetServer = getLocal();
+    await mockTargetServer.start();
+  });
+
+  afterEach(async () => {
+    await mockTargetServer.stop();
   });
 
   // https://github.com/chimurai/http-proxy-middleware/issues/94
@@ -29,7 +37,7 @@ describe('Usage in Express', () => {
        */
       const proxyConfig: Options = {
         changeOrigin: true,
-        target: 'http://jsonplaceholder.typicode.com',
+        target: mockTargetServer.url,
         pathFilter: filter,
       };
       sub.use(createProxyMiddleware(proxyConfig));

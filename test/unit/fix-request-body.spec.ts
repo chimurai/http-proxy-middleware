@@ -5,7 +5,8 @@ import * as querystring from 'node:querystring';
 import { BodyParserLikeRequest, fixRequestBody } from '../../src/handlers/fix-request-body';
 
 const fakeProxyRequest = (): ClientRequest => {
-  const proxyRequest = new ClientRequest('http://some-host');
+  // ClientRequest connects on construction; an unconnected socket keeps the test offline
+  const proxyRequest = new ClientRequest({ createConnection: () => new Socket() });
   proxyRequest.emit = jest.fn();
   proxyRequest.write = jest.fn();
   proxyRequest.destroy = jest.fn();
