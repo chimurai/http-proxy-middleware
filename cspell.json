@@ -2,7 +2,7 @@
   "language": "en",
   "dictionaries": ["node", "npm", "typescript", "contributors"],
   "ignorePaths": [
-    "node_modules/**",
+    "**/node_modules/**",
     "coverage/**",
     "dist/**",
     "patches/**",
@@ -21,6 +21,7 @@
   ],
   "ignoreRegExpList": ["[a-z]+path", "\\]\\(#[a-z-]+\\)", "%[\\dA-Z]{2}"],
   "words": [
+    "bodyless",
     "brotli",
     "camelcase",
     "codesandbox",
