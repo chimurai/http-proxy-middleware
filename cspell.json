@@ -1,8 +1,7 @@
 {
   "language": "en",
-  "spellCheckDelayMs": 500,
   "dictionaries": ["node", "npm", "typescript", "contributors"],
-  "ignorePaths": ["node_modules/**", "coverage/**", "dist/**", "package.json", "yarn.lock"],
+  "ignorePaths": ["**/node_modules/**", "coverage/**", "dist/**", "package.json", "yarn.lock"],
   "dictionaryDefinitions": [
     {
       "name": "contributors",
@@ -11,6 +10,7 @@
   ],
   "ignoreRegExpList": ["[a-z]+path"],
   "words": [
+    "bodyless",
     "camelcase",
     "codesandbox",
     "deepcode",
