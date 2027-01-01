@@ -6,6 +6,8 @@ import * as httpProxy from 'http-proxy';
 import { createConfig, Config } from './config-factory';
 import * as contextMatcher from './context-matcher';
 import * as handlers from './_handlers';
+import * as trailer from './_trailer';
+import { removeRequestTrailerHeader } from './utils/headers';
 import { getArrow, getInstance } from './logger';
 import * as PathRewriter from './path-rewriter';
 import * as Router from './router';
@@ -27,6 +29,9 @@ export class HttpProxyMiddleware {
     this.logger.info(`[HPM] Proxy created: ${this.config.context}  -> ${this.proxyOptions.target}`);
 
     this.pathRewriter = PathRewriter.createPathRewriter(this.proxyOptions.pathRewrite); // returns undefined when "pathRewrite" is not provided
+
+    // subscribe first, so user handlers see the sanitized proxyReq and proxyRes
+    trailer.init(this.proxy, this.proxyOptions);
 
     // attach handler to http-proxy events
     handlers.init(this.proxy, this.proxyOptions);
@@ -187,6 +192,7 @@ export class HttpProxyMiddleware {
     // 2. option.pathRewrite
     await this.applyRouter(req, newProxyOptions);
     await this.applyPathRewrite(req, this.pathRewriter);
+    removeRequestTrailerHeader(req, newProxyOptions);
 
     // debug logging for both http(s) and websockets
     if (this.proxyOptions.logLevel === 'debug') {
