@@ -1,10 +1,11 @@
 # Changelog
 
-## next
+## [v4.2.3](https://github.com/chimurai/http-proxy-middleware/releases/tag/v4.2.3)
 
 - fix(logger-plugin): log target ipv6 port
 - fix(logger-plugin): log target port with agent config
 - fix(types): fix proxyRes type
+- fix(fixRequestBody): match Content-Type case-insensitively
 - fix(http-proxy-middleware): fix ERR_HTTP_TRAILER_INVALID
 
 ## [v4.2.2](https://github.com/chimurai/http-proxy-middleware/releases/tag/v4.2.2)

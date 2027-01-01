@@ -670,4 +670,4 @@ Sample implementations can be found in the [server recipes](https://github.com/c
 
 The MIT License (MIT)
 
-Copyright (c) 2015-2026 Steven Chim
+Copyright (c) 2015-2027 Steven Chim
