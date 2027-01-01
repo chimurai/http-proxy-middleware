@@ -183,7 +183,7 @@ function copyHeaders<TRes extends http.ServerResponse = http.ServerResponse>(
       if (key === 'set-cookie' && value) {
         // remove cookie domain
         value = Array.isArray(value) ? value : [value];
-        value = value.map((x) => x.replace(/Domain=[^;]+?/i, ''));
+        value = value.map((x) => x.replace(/;\s*Domain=[^;]*/i, ''));
       }
 
       response.setHeader(key, value as number | string | string[]);

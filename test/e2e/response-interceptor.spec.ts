@@ -72,7 +72,7 @@ describe('responseInterceptor()', () => {
       await targetServer.forGet('/cookies/set/cookie/monster').thenReply(302, '', {
         'access-control-allow-origin': '*',
         date: new Date().toUTCString(),
-        'set-cookie': 'cookie=monster; Path=/',
+        'set-cookie': 'cookie=monster; Path=/; Domain=example.com; HttpOnly',
       });
 
       agent = request(
@@ -98,6 +98,11 @@ describe('responseInterceptor()', () => {
         .expect('Date', /.+/)
         .expect('set-cookie', /.*cookie=monster.*/)
         .expect(302);
+    });
+
+    it('should remove the whole cookie Domain attribute', async () => {
+      const response = await agent.get(`/cookies/set/cookie/monster`).expect(302);
+      expect(response.header['set-cookie']).toEqual(['cookie=monster; Path=/; HttpOnly']);
     });
   });
 
