@@ -6,6 +6,7 @@ import {
   errorResponsePlugin,
   loggerPlugin,
   proxyEventsPlugin,
+  trailerPlugin,
 } from '../../src/index.js';
 import { definePlugin } from '../../src/plugins/define-plugin.js';
 import type { Plugin } from '../../src/types.js';
@@ -16,8 +17,9 @@ describe('getPlugins', () => {
   it('should return default plugins when no user plugins are provided', () => {
     plugins = getPlugins({});
 
-    expect(plugins).toHaveLength(4);
+    expect(plugins).toHaveLength(5);
     expect(plugins).toStrictEqual([
+      trailerPlugin,
       debugProxyErrorsPlugin,
       proxyEventsPlugin,
       loggerPlugin,
@@ -41,8 +43,9 @@ describe('getPlugins', () => {
       plugins: [myPlugin],
     });
 
-    expect(plugins).toHaveLength(5);
+    expect(plugins).toHaveLength(6);
     expect(plugins).toStrictEqual([
+      trailerPlugin,
       debugProxyErrorsPlugin,
       proxyEventsPlugin,
       loggerPlugin,
@@ -67,15 +70,22 @@ describe('getPlugins', () => {
   it('should return manually added default plugins in different order after using ejectPlugins', () => {
     plugins = getPlugins({
       ejectPlugins: true,
-      plugins: [debugProxyErrorsPlugin, errorResponsePlugin, loggerPlugin, proxyEventsPlugin], // alphabetical order
+      plugins: [
+        debugProxyErrorsPlugin,
+        errorResponsePlugin,
+        loggerPlugin,
+        proxyEventsPlugin,
+        trailerPlugin,
+      ], // alphabetical order
     });
 
-    expect(plugins).toHaveLength(4);
+    expect(plugins).toHaveLength(5);
     expect(plugins).toStrictEqual([
       debugProxyErrorsPlugin,
       errorResponsePlugin,
       loggerPlugin,
       proxyEventsPlugin,
+      trailerPlugin,
     ]);
   });
 
@@ -89,7 +99,12 @@ describe('getPlugins', () => {
       },
     });
 
-    expect(plugins).toHaveLength(3);
-    expect(plugins).toStrictEqual([debugProxyErrorsPlugin, proxyEventsPlugin, loggerPlugin]);
+    expect(plugins).toHaveLength(4);
+    expect(plugins).toStrictEqual([
+      trailerPlugin,
+      debugProxyErrorsPlugin,
+      proxyEventsPlugin,
+      loggerPlugin,
+    ]);
   });
 });

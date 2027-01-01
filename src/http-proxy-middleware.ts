@@ -13,6 +13,7 @@ import { createPathRewriter } from './path-rewriter.js';
 import { getTarget } from './router.js';
 import type { Filter, Logger, NextFunction, Options, RequestHandler } from './types.js';
 import { getFunctionName } from './utils/function.js';
+import { removeRequestTrailerHeader } from './utils/headers.js';
 import { normalizeIPv6LiteralTargets } from './utils/ipv6.js';
 
 export class HttpProxyMiddleware<
@@ -226,6 +227,7 @@ export class HttpProxyMiddleware<
     await this.applyRouter(req, res, newProxyOptions);
     normalizeIPv6LiteralTargets(newProxyOptions);
     await this.applyPathRewrite(req, res, this.pathRewriter, newProxyOptions);
+    removeRequestTrailerHeader(req, newProxyOptions);
 
     return newProxyOptions;
   };

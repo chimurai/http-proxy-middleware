@@ -5,6 +5,7 @@ import {
   errorResponsePlugin,
   loggerPlugin,
   proxyEventsPlugin,
+  trailerPlugin,
 } from './plugins/default/index.js';
 import type { Options, Plugin } from './types.js';
 
@@ -16,7 +17,13 @@ export function getPlugins<TReq extends http.IncomingMessage, TRes extends http.
 
   const defaultPlugins = options.ejectPlugins
     ? [] // no default plugins when ejecting
-    : [debugProxyErrorsPlugin, proxyEventsPlugin, loggerPlugin, ...maybeErrorResponsePlugin];
+    : [
+        trailerPlugin,
+        debugProxyErrorsPlugin,
+        proxyEventsPlugin,
+        loggerPlugin,
+        ...maybeErrorResponsePlugin,
+      ];
   const userPlugins: Plugin<TReq, TRes>[] = options.plugins ?? [];
   return [...defaultPlugins, ...userPlugins] as unknown as Plugin<TReq, TRes>[];
 }
