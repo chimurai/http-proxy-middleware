@@ -61,12 +61,14 @@ jobs:
 
   pkg-pr-new:
     name: pkg-pr-new
-    if: github.repository == 'chimurai/http-proxy-middleware'
+    if: github.repository == 'chimurai/http-proxy-middleware' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     needs: [build]
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - name: Use Node.js 24.x
         uses: actions/setup-node@v7
         with:
