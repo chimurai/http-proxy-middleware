@@ -3,6 +3,7 @@ import {
   errorResponsePlugin,
   loggerPlugin,
   proxyEventsPlugin,
+  trailerPlugin,
 } from '../../src';
 import { getPlugins } from '../../src/get-plugins';
 import { Plugin } from '../../src/types';
@@ -13,9 +14,10 @@ describe('getPlugins', () => {
   it('should return default plugins when no user plugins are provided', () => {
     plugins = getPlugins({});
 
-    expect(plugins).toHaveLength(4);
+    expect(plugins).toHaveLength(5);
     expect(plugins.map((plugin) => plugin.name)).toMatchInlineSnapshot(`
       [
+        "trailerPlugin",
         "debugProxyErrorsPlugin",
         "proxyEventsPlugin",
         "loggerPlugin",
@@ -40,9 +42,10 @@ describe('getPlugins', () => {
       plugins: [myPlugin],
     });
 
-    expect(plugins).toHaveLength(5);
+    expect(plugins).toHaveLength(6);
     expect(plugins.map((plugin) => plugin.name)).toMatchInlineSnapshot(`
       [
+        "trailerPlugin",
         "debugProxyErrorsPlugin",
         "proxyEventsPlugin",
         "loggerPlugin",
@@ -72,16 +75,23 @@ describe('getPlugins', () => {
   it('should return manually added default plugins in different order after using ejectPlugins', () => {
     plugins = getPlugins({
       ejectPlugins: true,
-      plugins: [debugProxyErrorsPlugin, errorResponsePlugin, loggerPlugin, proxyEventsPlugin], // alphabetical order
+      plugins: [
+        debugProxyErrorsPlugin,
+        errorResponsePlugin,
+        loggerPlugin,
+        proxyEventsPlugin,
+        trailerPlugin,
+      ], // alphabetical order
     });
 
-    expect(plugins).toHaveLength(4);
+    expect(plugins).toHaveLength(5);
     expect(plugins.map((plugin) => plugin.name)).toMatchInlineSnapshot(`
       [
         "debugProxyErrorsPlugin",
         "errorResponsePlugin",
         "loggerPlugin",
         "proxyEventsPlugin",
+        "trailerPlugin",
       ]
     `);
   });
@@ -96,9 +106,10 @@ describe('getPlugins', () => {
       },
     });
 
-    expect(plugins).toHaveLength(3);
+    expect(plugins).toHaveLength(4);
     expect(plugins.map((plugin) => plugin.name)).toMatchInlineSnapshot(`
       [
+        "trailerPlugin",
         "debugProxyErrorsPlugin",
         "proxyEventsPlugin",
         "loggerPlugin",

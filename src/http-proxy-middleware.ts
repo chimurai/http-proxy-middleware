@@ -13,6 +13,7 @@ import * as PathRewriter from './path-rewriter';
 import * as Router from './router';
 import type { Filter, Logger, Options, RequestHandler } from './types';
 import { getFunctionName } from './utils/function';
+import { removeRequestTrailerHeader } from './utils/headers';
 
 export class HttpProxyMiddleware<TReq, TRes> {
   private wsInternalSubscribed = false;
@@ -194,6 +195,7 @@ export class HttpProxyMiddleware<TReq, TRes> {
     // 2. option.pathRewrite
     await this.applyRouter(req, newProxyOptions);
     await this.applyPathRewrite(req, this.pathRewriter);
+    removeRequestTrailerHeader(req, newProxyOptions);
 
     return newProxyOptions;
   };
