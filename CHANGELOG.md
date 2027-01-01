@@ -1,6 +1,6 @@
 # Changelog
 
-## next
+## [v2.0.13](https://github.com/chimurai/http-proxy-middleware/releases/tag/v2.0.13)
 
 - fix(http-proxy-middleware): fix ERR_HTTP_TRAILER_INVALID
 
